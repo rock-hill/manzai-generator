@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🎤 漫才台本ジェネレーター
 
-## Getting Started
+テーマを入力すると、AI（Claude）が漫才の台本（ボケ・ツッコミ形式）を生成する Web アプリです。芸人・お笑い志望者向け。
 
-First, run the development server:
+## 機能
+
+- テーマ・キーワードを入力
+- 台本の長さを選択（1分 / 3分）
+- 「生成」ボタンで漫才台本を出力
+- ボケ(A) / ツッコミ(B) の掛け合い形式で表示
+
+## 技術スタック
+
+- [Next.js 16](https://nextjs.org/)（App Router）+ TypeScript
+- Tailwind CSS v4
+- [Anthropic Claude API](https://www.anthropic.com/)（`claude-sonnet-4-6`）/ `@anthropic-ai/sdk`
+
+## セットアップ
+
+前提: Node.js 18 以上
+
+### 1. 依存をインストール
+
+```bash
+npm install
+```
+
+### 2. 環境変数を設定
+
+`.env.example` をコピーして `.env.local` を作成し、Anthropic API キーを設定します。
+
+```bash
+cp .env.example .env.local
+```
+
+`.env.local` を編集:
+
+```
+ANTHROPIC_API_KEY=sk-ant-xxxxxxxx...
+```
+
+> API キーは [Anthropic Console](https://console.anthropic.com/) で発行できます。
+> `.env.local` は Git にコミットされません（API キーがブラウザや GitHub に漏れません）。
+
+### 3. 開発サーバーを起動
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+[http://localhost:3000](http://localhost:3000) を開きます。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 使い方
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. テーマを入力（例: `コンビニ`）
+2. 長さを選択（1分 / 3分）
+3. 「台本を生成する」をクリック
+4. ボケ・ツッコミの掛け合い台本が表示されます
 
-## Learn More
+<!-- ここにスクリーンショットを貼るとポートフォリオとして見栄えします -->
+<!-- ![スクリーンショット](docs/screenshot.png) -->
 
-To learn more about Next.js, take a look at the following resources:
+## アーキテクチャ
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- フロント（[app/page.tsx](app/page.tsx)）から `POST /api/generate` を呼び出す
+- API ルート（[app/api/generate/route.ts](app/api/generate/route.ts)）が **サーバー側で** Claude API を呼ぶ
+- API キーはサーバーの環境変数のみで保持し、**ブラウザには露出しない**
+- Claude の **tool use** で構造化出力を強制し、台本を `{ role, text }` の配列として安全に受け取る
+- システムプロンプト + tool 定義に **プロンプトキャッシュ**（`cache_control`）を適用
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## デプロイ（Vercel）
 
-## Deploy on Vercel
+1. GitHub にリポジトリを push
+2. [Vercel](https://vercel.com/new) で New Project → リポジトリを import
+3. **Environment Variables** に `ANTHROPIC_API_KEY` を設定
+4. Deploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## MVP の範囲外（今後の拡張候補）
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 台本の保存・編集
+- 漫才スタイルの選択
+- ログイン機能
+- 「もっとボケを強く」などの微調整指示
